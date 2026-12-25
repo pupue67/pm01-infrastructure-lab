@@ -37,7 +37,8 @@
     "unit": "Магазин №5",
     "unit_code": "TS-15",
     "folder": "variants/techstore/1-5",
-    "company_number": "1"
+    "company_number": "1",
+    "reserve": true
   },
   {
     "variant": "2.1",

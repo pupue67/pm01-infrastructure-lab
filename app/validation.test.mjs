@@ -1,3 +1,5 @@
+// Проверяем поля заявки на коротких примерах. Эти тесты не создают записи в базе.
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateTicket,validateStatus} from './validation.mjs';

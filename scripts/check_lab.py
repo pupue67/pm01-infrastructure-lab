@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Быстрая проверка двух HTTP-маршрутов. Не меняет данные."""
+"""Быстрая проверка трёх HTTP-маршрутов. Не меняет данные."""
 import json, urllib.request
 for path in ('/','/api/health','/api/info'):
     url = 'http://127.0.0.1:8080' + path
