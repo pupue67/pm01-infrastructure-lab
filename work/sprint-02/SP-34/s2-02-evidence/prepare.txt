@@ -1,0 +1,6 @@
+BEGIN
+CREATE SCHEMA
+CREATE TABLE
+INSERT 0 2
+COMMIT
+Готово: SP-34, s2_sp.work_orders

@@ -1,0 +1,209 @@
+\pset pager off
+Pager usage is off.
+\set ON_ERROR_STOP off
+\echo Проверка состояния учебных данных до тестов
+Проверка состояния учебных данных до тестов
+SELECT current_user;
+ current_user 
+--------------
+ labuser
+(1 row)
+
+\d s2_sp.work_orders
+                 Table "s2_sp.work_orders"
+  Column   |  Type   | Collation | Nullable |   Default    
+-----------+---------+-----------+----------+--------------
+ id        | integer |           | not null | 
+ unit_code | text    |           | not null | 
+ equipment | text    |           | not null | 
+ work_type | text    |           | not null | 
+ status    | text    |           | not null | 'open'::text
+Indexes:
+    "work_orders_pkey" PRIMARY KEY, btree (id)
+Check constraints:
+    "work_orders_status_check" CHECK (status = ANY (ARRAY['open'::text, 'closed'::text]))
+
+SELECT * FROM s2_sp.work_orders ORDER BY id;
+ id | unit_code | equipment |  work_type   | status 
+----+-----------+-----------+--------------+--------
+  1 | SP-34     | EQ-01     | Диагностика  | open
+  2 | SP-34     | EQ-02     | Обслуживание | open
+(2 rows)
+
+SELECT count(*) AS tickets_before FROM public.tickets;
+ tickets_before 
+----------------
+              0
+(1 row)
+
+\du s2_*
+      List of roles
+ Role name |  Attributes  
+-----------+--------------
+ s2_editor | Cannot login
+ s2_reader | Cannot login
+
+\dp s2_sp.work_orders
+                                   Access privileges
+ Schema |    Name     | Type  |    Access privileges    | Column privileges | Policies 
+--------+-------------+-------+-------------------------+-------------------+----------
+ s2_sp  | work_orders | table | labuser=arwdDxt/labuser+|                   | 
+        |             |       | s2_reader=r/labuser    +|                   | 
+        |             |       | s2_editor=arw/labuser   |                   | 
+(1 row)
+
+SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls FROM pg_roles WHERE rolname IN ('s2_reader','s2_editor') ORDER BY rolname;
+  rolname  | rolcanlogin | rolsuper | rolcreatedb | rolcreaterole | rolreplication | rolbypassrls 
+-----------+-------------+----------+-------------+---------------+----------------+--------------
+ s2_editor | f           | f        | f           | f             | f              | f
+ s2_reader | f           | f        | f           | f             | f              | f
+(2 rows)
+
+SELECT rolname,has_schema_privilege(rolname,'s2_sp','USAGE') AS usage,has_table_privilege(rolname,'s2_sp.work_orders','SELECT') AS sel,has_table_privilege(rolname,'s2_sp.work_orders','INSERT') AS ins,has_table_privilege(rolname,'s2_sp.work_orders','UPDATE') AS upd,has_table_privilege(rolname,'s2_sp.work_orders','DELETE') AS del FROM pg_roles WHERE rolname IN ('s2_reader','s2_editor') ORDER BY rolname;
+  rolname  | usage | sel | ins | upd | del 
+-----------+-------+-----+-----+-----+-----
+ s2_editor | t     | t   | t   | t   | f
+ s2_reader | t     | t   | f   | f   | f
+(2 rows)
+
+\echo s2_reader SELECT
+s2_reader SELECT
+BEGIN;
+BEGIN
+SET ROLE s2_reader;
+SET
+SELECT current_user;
+ current_user 
+--------------
+ s2_reader
+(1 row)
+
+SELECT * FROM s2_sp.work_orders WHERE unit_code='SP-34' ORDER BY id;
+ id | unit_code | equipment |  work_type   | status 
+----+-----------+-----------+--------------+--------
+  1 | SP-34     | EQ-01     | Диагностика  | open
+  2 | SP-34     | EQ-02     | Обслуживание | open
+(2 rows)
+
+ROLLBACK;
+ROLLBACK
+\echo s2_reader INSERT
+s2_reader INSERT
+BEGIN;
+BEGIN
+SET ROLE s2_reader;
+SET
+INSERT INTO s2_sp.work_orders (id,unit_code,equipment,work_type) VALUES (34,'SP-34','EQ-04','Диагностика');
+ROLLBACK;
+psql:/tmp/verify-s2-02.sql:21: ERROR:  permission denied for table work_orders
+ROLLBACK
+\echo s2_reader UPDATE
+s2_reader UPDATE
+BEGIN;
+BEGIN
+SET ROLE s2_reader;
+SET
+UPDATE s2_sp.work_orders SET work_type='Диагностика' WHERE id=2 AND unit_code='SP-34';
+psql:/tmp/verify-s2-02.sql:26: ERROR:  permission denied for table work_orders
+ROLLBACK;
+ROLLBACK
+\echo s2_reader DELETE
+s2_reader DELETE
+BEGIN;
+BEGIN
+SET ROLE s2_reader;
+SET
+DELETE FROM s2_sp.work_orders WHERE id=1 AND unit_code='SP-34';
+psql:/tmp/verify-s2-02.sql:31: ERROR:  permission denied for table work_orders
+ROLLBACK;
+ROLLBACK
+\echo s2_editor SELECT
+s2_editor SELECT
+BEGIN;
+BEGIN
+SET ROLE s2_editor;
+SET
+SELECT current_user;
+ current_user 
+--------------
+ s2_editor
+(1 row)
+
+SELECT * FROM s2_sp.work_orders WHERE unit_code='SP-34' ORDER BY id;
+ id | unit_code | equipment |  work_type   | status 
+----+-----------+-----------+--------------+--------
+  1 | SP-34     | EQ-01     | Диагностика  | open
+  2 | SP-34     | EQ-02     | Обслуживание | open
+(2 rows)
+
+ROLLBACK;
+ROLLBACK
+\echo s2_editor INSERT
+s2_editor INSERT
+BEGIN;
+BEGIN
+SET ROLE s2_editor;
+SET
+INSERT INTO s2_sp.work_orders (id,unit_code,equipment,work_type) VALUES (34,'SP-34','EQ-04','Диагностика');
+INSERT 0 1
+SELECT * FROM s2_sp.work_orders WHERE id=34;
+ id | unit_code | equipment |  work_type  | status 
+----+-----------+-----------+-------------+--------
+ 34 | SP-34     | EQ-04     | Диагностика | open
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+\echo s2_editor UPDATE
+s2_editor UPDATE
+BEGIN;
+BEGIN
+SET ROLE s2_editor;
+SET
+UPDATE s2_sp.work_orders SET work_type='Диагностика' WHERE id=2 AND unit_code='SP-34';
+UPDATE 1
+SELECT id,work_type FROM s2_sp.work_orders WHERE id=2;
+ id |  work_type  
+----+-------------
+  2 | Диагностика
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+\echo s2_editor DELETE
+s2_editor DELETE
+BEGIN;
+BEGIN
+SET ROLE s2_editor;
+SET
+DELETE FROM s2_sp.work_orders WHERE id=1 AND unit_code='SP-34';
+psql:/tmp/verify-s2-02.sql:54: ERROR:  permission denied for table work_orders
+ROLLBACK;
+ROLLBACK
+\echo Данные после отката
+Данные после отката
+SELECT current_user;
+ current_user 
+--------------
+ labuser
+(1 row)
+
+SELECT * FROM s2_sp.work_orders ORDER BY id;
+ id | unit_code | equipment |  work_type   | status 
+----+-----------+-----------+--------------+--------
+  1 | SP-34     | EQ-01     | Диагностика  | open
+  2 | SP-34     | EQ-02     | Обслуживание | open
+(2 rows)
+
+SELECT count(*) AS test_rows_remaining FROM s2_sp.work_orders WHERE id=34;
+ test_rows_remaining 
+---------------------
+                   0
+(1 row)
+
+SELECT count(*) AS tickets_after FROM public.tickets;
+ tickets_after 
+---------------
+             0
+(1 row)
+

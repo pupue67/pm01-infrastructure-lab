@@ -1,0 +1,6 @@
+  rolname  | sel | ins | upd | del 
+-----------+-----+-----+-----+-----
+ s2_editor | t   | t   | t   | f
+ s2_reader | t   | f   | f   | f
+(2 rows)
+
